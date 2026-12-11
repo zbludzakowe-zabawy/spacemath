@@ -24,6 +24,14 @@ i **działa bez internetu** (bez internetu napisy mają zwykłą czcionkę).
 Na telefonie i tablecie w trakcie gry pojawia się **klawiatura z cyframi**: ⌫ kasuje cyfrę,
 🚀 strzela. Najwygodniej grać z telefonem obróconym poziomo – statki są wtedy większe.
 
+**Dyktowanie wyników głosem:** nad klawiaturą z cyframi jest przycisk **🎤 Mów wyniki**. Po jego
+włączeniu (i zgodzie na mikrofon) wystarczy powiedzieć wynik, np. „pięćdziesiąt sześć” albo
+„sto dwadzieścia” – ufoludek od razu strzela. Usłyszana liczba pojawia się nad polem wyniku
+(🎤 56), więc widać, co gra zrozumiała. Gra słucha tylko w trakcie rozgrywki (na pauzie i w menu
+mikrofon jest wyłączony) i zapamiętuje, czy dyktowanie było włączone. Działa w przeglądarkach,
+które rozpoznają mowę (Chrome na Androidzie, Safari na iPhonie); zwykle potrzebny jest internet.
+Gdy przeglądarka nie rozpoznaje mowy, przycisku 🎤 nie ma.
+
 Gra **zapamiętuje trwającą rozgrywkę** (gracz, plansza, punkty). Jeśli przeładujesz stronę albo
 zamkniesz aplikację, po ponownym otwarciu gra czeka na pauzie – **Graj dalej** wraca do tej samej
 planszy. Gdy okno gry zostanie schowane, gra sama włącza pauzę.
@@ -106,7 +114,8 @@ Poziomy są opisane w `js/campaign.js`.
 | Esc / P | pauza |
 | M | dźwięk wł./wył. |
 
-Na telefonie i tablecie zamiast klawiatury jest klawiatura z cyframi na ekranie (🚀 = strzał).
+Na telefonie i tablecie zamiast klawiatury jest klawiatura z cyframi na ekranie (🚀 = strzał),
+a wyniki można też mówić głosem (🎤).
 
 Gdy kilka statków ma ten sam wynik, zestrzelony zostaje ten, który jest najbliżej prawej krawędzi.
 
@@ -143,6 +152,7 @@ i nie ma dzielenia przez 1), a statki lecą szybciej i pojawiają się częście
 - `js/campaign.js` – 30 poziomów kampanii i losowanie działań dla nich,
 - `js/graphics.js` – tła plansz, ufoludek, statki, wybuchy i fajerwerki,
 - `js/audio.js` – efekty dźwiękowe (generowane, bez plików),
+- `js/voice.js` – dyktowanie wyników głosem (rozpoznawanie mowy, polskie liczebniki),
 - `js/storage.js` – gracze, zapis ustawień i trwającej gry,
 - `js/pwa.js`, `sw.js`, `manifest.webmanifest` – aplikacja: instalacja, działanie offline, nowe wersje,
 - `icons/` – ikony aplikacji; źródło: `tools/icon/ikona.svg`,
