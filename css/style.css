@@ -265,6 +265,12 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .keypad button.pressed { background: rgba(124, 243, 255, 0.35); transform: scale(0.96); }
 .keypad button.back { color: #ffb0b8; }
 .keypad button.fire { background: linear-gradient(180deg, #4ff08c, #22a95a); color: #032611; border-color: transparent; }
+/* dyktowanie wyników głosem: przycisk 🎤 w górnym rzędzie klawiatury */
+.keypad.has-mic { grid-template-rows: 0.8fr repeat(4, 1fr); }
+.keypad button.mic { grid-column: 1 / -1; font-size: clamp(17px, 3.4vh, 24px); color: var(--muted); }
+.keypad button.mic.on { color: #032611; background: linear-gradient(180deg, #7cf3ff, #3aa9d8); border-color: transparent; }
+.keypad button.mic.on.live .mic-ico { display: inline-block; animation: mic-pulse 1.1s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { transform: scale(1.3); } }
 .rotate-hint {
   position: fixed; left: 0; right: 0; z-index: 20;
   text-align: center; color: var(--muted); font-size: 17px; padding: 0 16px;

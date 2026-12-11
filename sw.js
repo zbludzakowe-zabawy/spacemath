@@ -13,6 +13,7 @@ const ASSETS = [
   './js/campaign.js',
   './js/audio.js',
   './js/graphics.js',
+  './js/voice.js',
   './js/game.js',
   './js/pwa.js',
   './manifest.webmanifest',

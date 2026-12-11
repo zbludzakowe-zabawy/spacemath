@@ -61,6 +61,9 @@ function resize() {
   const showPad = touchMode && document.body.classList.contains('in-game');
   let areaW = vw, areaH = vh;
   keypad.classList.toggle('hidden', !showPad);
+  // dyktowanie głosem – tylko na telefonie / tablecie i gdy przeglądarka rozpoznaje mowę
+  $('btn-mic').hidden = !Voice.supported;
+  keypad.classList.toggle('has-mic', Voice.supported);
   if (showPad) {
     keypad.classList.toggle('side', !portrait);
     if (portrait) {
@@ -398,6 +401,7 @@ function startGame() {
   showScreen(null);
   showLevelBanner();
   saveSession();
+  Voice.kick(voiceWanted());
 }
 
 /* ------------------------------------------------------------------ */
@@ -642,6 +646,7 @@ function continueAfterVictory() {
   showScreen(null);
   showLevelBanner();
   saveSession();
+  Voice.kick(voiceWanted());
 }
 
 function saveBest() {
@@ -662,6 +667,7 @@ function resume() {
   if (game.state !== 'paused') return;
   game.state = game.prevState || 'playing';
   showScreen(null);
+  Voice.kick(voiceWanted());
   if (game.restored) {
     game.restored = false;
     Sound.init();
@@ -762,13 +768,68 @@ $('keypad').addEventListener('pointerdown', e => {
   btn.classList.add('pressed');
   setTimeout(() => btn.classList.remove('pressed'), 120);
   if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) { /* brak wibracji */ } }
-  if (game.state !== 'playing') return;
   const k = btn.dataset.key;
+  if (k === 'mic') { toggleVoice(); return; }
+  if (game.state !== 'playing') return;
   if (k === 'back') game.input = game.input.slice(0, -1);
   else if (k === 'fire') submitAnswer();
   else typeDigit(k);
 });
 $('keypad').addEventListener('contextmenu', e => e.preventDefault());
+
+/* ------------------------------------------------------------------ */
+/* Dyktowanie wyników głosem (telefon / tablet)                         */
+/* ------------------------------------------------------------------ */
+
+// słuchamy tylko w trakcie gry na urządzeniu dotykowym
+function voiceWanted() {
+  return touchMode && (game.state === 'playing' || game.state === 'levelup');
+}
+
+function toggleVoice() {
+  Voice.setEnabled(!Voice.enabled);
+  Store.data.voice = Voice.enabled;
+  Store.save();
+  Voice.kick(voiceWanted()); // w obsłudze dotyku – iPhone wymaga gestu, żeby włączyć mikrofon
+}
+
+function updateMicButton() {
+  const btn = $('btn-mic');
+  btn.classList.toggle('on', Voice.enabled);
+  btn.classList.toggle('live', Voice.listening);
+  btn.setAttribute('aria-pressed', Voice.enabled ? 'true' : 'false');
+  $('mic-label').textContent = !Voice.enabled ? 'Mów wyniki'
+    : Voice.listening ? 'Słucham…' : Voice.needsGesture ? 'Dotknij, by słuchać' : 'Mikrofon włączony';
+}
+
+Voice.onChange = updateMicButton;
+
+Voice.onNumbers = alternatives => {
+  if (game.state !== 'playing') return;
+  // spośród wersji, które usłyszała przeglądarka, wybierz tę z wynikiem któregoś statku
+  const answers = new Set(game.ships.map(s => s.problem.answer));
+  const nums = alternatives.find(n => n.some(v => answers.has(v))) || alternatives.find(n => n.length);
+  nums.slice(0, 4).forEach((v, i) => {
+    game.texts.push({ x: game.ufo.x, y: H - 92 - i * 36, text: `🎤 ${v}`, color: '#bdf6ff', life: 1.1 });
+    game.input = String(v);
+    submitAnswer();
+  });
+};
+
+Voice.onUnknown = text => {
+  if (game.state !== 'playing') return;
+  const short = text.length > 16 ? text.slice(0, 15) + '…' : text;
+  game.texts.push({ x: game.ufo.x, y: H - 92, text: `🎤 „${short}”?`, color: '#c8d2ff', life: 1.2 });
+};
+
+Voice.onError = message => {
+  Store.data.voice = false;
+  Store.save();
+  showBanner('🎤 Dyktowanie wyłączone', message, 4.5);
+};
+
+// każdy dotyk ekranu w trakcie gry może (ponownie) włączyć słuchanie – iPhone tego wymaga
+window.addEventListener('pointerdown', () => Voice.kick(voiceWanted()), true);
 
 function toggleMute() {
   Sound.muted = !Sound.muted;
@@ -795,6 +856,7 @@ function update(dt) {
   particles.update(dt);
   fireworks.update(dt);
   if (banner) { banner.life -= dt; if (banner.life <= 0) banner = null; }
+  Voice.tick(voiceWanted());
 
   if (game.state === 'menu' || game.state === 'settings') return;
   if (game.state === 'paused') return;
@@ -929,8 +991,11 @@ function drawInput(color, t) {
   const x = game.ufo.x + shake, y = H - 38;
   const text = game.input || '';
   const big = touchMode;
+  const hint = !touchMode ? 'wpisz wynik + Enter' : Voice.enabled ? '🎤 powiedz wynik' : 'wpisz wynik i 🚀';
+  ctx.font = `500 ${big ? 26 : 20}px ${FONT}`;
+  const hintW = ctx.measureText(hint).width + 44;
   ctx.font = `700 ${big ? 48 : 34}px ${FONT}`;
-  const w = Math.max(text ? (big ? 190 : 150) : 240, ctx.measureText(text).width + 70);
+  const w = Math.max(text ? (big ? 190 : 150) : Math.max(240, hintW), ctx.measureText(text).width + 70);
   const bh = big ? 64 : 52;
   roundRect(ctx, x - w / 2, y - bh / 2, w, bh, 16);
   ctx.fillStyle = game.inputFlash > 0 ? `rgba(120,10,25,0.85)` : 'rgba(8,14,40,0.85)';
@@ -947,7 +1012,7 @@ function drawInput(color, t) {
   } else {
     ctx.fillStyle = 'rgba(200,215,255,0.45)';
     ctx.font = `500 ${big ? 26 : 20}px ${FONT}`;
-    ctx.fillText(game.state === 'playing' ? (touchMode ? 'wpisz wynik i 🚀' : 'wpisz wynik + Enter') : '', x, y + 2);
+    ctx.fillText(game.state === 'playing' ? hint : '', x, y + 2);
   }
 }
 
@@ -1051,6 +1116,7 @@ function frame(now) {
 Store.load();
 Sound.muted = Store.data.muted;
 $('btn-mute').textContent = Sound.muted ? '🔇' : '🔊';
+Voice.setEnabled(Store.data.voice === true);
 resize();
 buildCampaignPicker();
 buildMenu();
